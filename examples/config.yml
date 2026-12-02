@@ -1,0 +1,26 @@
+# 把这段并进宿主的 cordis.patch.yml（节点 id 自定，避免与已有插件重名）
+- id: hooks
+  name: "dsh-hooks"
+  config:
+    trace: true
+    log: ""                    # 空 = 不落盘；或设 DSH_HOOKS_LOG=/var/log/hooks.log
+    maxInjectChars: 1200
+    streamFold: true
+    rules:
+      - id: no-rm-rf
+        event: tools/pre-execute
+        action: block
+        priority: 10
+        when: { tool: "^shell$", text: "rm -rf" }
+        value: "blocked: rm -rf is not allowed here"
+      - id: team-rules
+        event: system-prompt/assemble
+        action: append
+        priority: 50
+        when: { tool: "." }
+        value: "回复用中文；代码块标注语言；不确定就说不确定。"
+    # 可选配件：引导式自我鉴定（默认关闭）
+    selfAudit:
+      enabled: false
+      preset: sandbox           # sandbox | internal
+      oncePerSession: true

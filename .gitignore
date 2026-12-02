@@ -1,0 +1,6 @@
+node_modules/
+*.log
+*.bak-*
+_quarantine/
+.DS_Store
+out/
