@@ -15,7 +15,7 @@ const MARK = /jiaxing-university/gi
 
 const args = process.argv.slice(2)
 const org = args.find(a => !a.startsWith("--"))
-const dry = args.includes("--dry")
+const dry = args.includes("--dry") || args.includes("--dry-run")
 if (!org) {
   console.error("usage: node tools/set-org.mjs <org-or-user> [--dry]")
   process.exit(2)
