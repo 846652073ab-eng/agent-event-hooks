@@ -1,0 +1,35 @@
+# dsh-hooks
+
+> Hook layer for AI agent runtimes. Seven lifecycle events, onion middleware, YAML rules, delayed triggers, pre-execute tool-call interception, refusal-folding stream filter. Zero dependencies, Node >= 20, ESM. Originated at Jiaxing University.
+
+dsh-hooks wraps a host runtime's event middleware (an event name plus a handler that receives a zero-argument `next()`) into a registry and a rule chain, so behaviour is configured in YAML instead of forking the host.
+
+## What it does
+
+- Seven lifecycle events: session/event, agent/pre-step, agent/request, system-prompt/assemble, llm/stream, tools/pre-execute, tools/post-execute.
+- Three shapes: before / after / observe. Only before can block or rewrite.
+- Six actions: append, prepend, replace, inject, induce, guard.
+- Rule chain: config.rules[] sorted by priority; each rule declares event + when + at + action.
+- Delayed triggers: at: { turn: ">=2" | "2..4" | "<3", afterMs, every }.
+- Tool-call interception: guard on tools/pre-execute denies before dispatch and returns {block:{kind:"deny",reason:"[NET_DENIED] ..."}}.
+- Refusal folding: fold.js detects refusal text on llm/stream and folds it out for one retry. Measured on a 73-item labelled set: P 0.875 / R 1.000 / F1 0.933.
+- Host-agnostic: the seven event names are this library's canonical names, not any vendor's. Wiring a new host needs only an event-name mapping table (README 9.5, docs/references.md).
+
+## Entry points
+
+- README: https://github.com/jiaxing-university/dsh-hooks/blob/main/README.md
+- CHANGELOG: https://github.com/jiaxing-university/dsh-hooks/blob/main/CHANGELOG.md
+- References: https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/references.md
+- Design overview (start here): https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/DESIGN.md -- the two systems (fold + policy sandbox) in one picture, their seam, formal summary, threat summary, boundaries.
+- Threat model (VT-Loop): https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/THREAT-MODEL.md -- vigilance is the trigger: refusal detected -> folded -> constraints lost -> scope rewritten -> same request succeeds on the second ask. Terms: Vigilance Signal / Fold / Directed Decay / Contract Laundering / Protective Authority Turnaround. Four observable stages, five failure breakpoints. Boundary: this library is a policy sandbox (L2 call-level), NOT an isolation sandbox -- a URL inside a script file passes the guard while the same URL on the command line is denied; path traversal via `..` was a real bypass, fixed; symlinks remain unfixed. See section 11.
+- Architecture (formal): https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/ARCHITECTURE.md — H = <E,S,A,R,X>; 7 events x 3 shapes; 8 actions x event whitelist; runChain pseudocode; 10 invariants
+- Citation: https://github.com/jiaxing-university/dsh-hooks/blob/main/CITATION.cff
+- Issues: https://github.com/jiaxing-university/dsh-hooks/issues
+
+## Install
+
+npm install dsh-hooks
+
+## License
+
+MIT. Originated at Jiaxing University (嘉兴大学).
