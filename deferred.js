@@ -1,4 +1,4 @@
-// deferred.js — dsh-hooks 时间轴与执行契约原语（v0.5.0）
+// deferred.js — agent-event-hooks 时间轴与执行契约原语（v0.5.0）
 //
 // 三个原语，彼此独立，可单独使用：
 //   createClock()      轮次/时长时钟，给 at 条件提供 turn 与 since 两个轴
@@ -182,6 +182,7 @@ export const DEFAULT_CONTRACT = {
   enabled: true,
   allowPaths: [],        // 写入类操作的目标必须落在这里面；空数组 = 不限制路径
   denyNet: false,        // true 时拦公网出口（回环不算）
+  allowNet: [],          // denyNet 生效时仍放行的域名后缀，如 ["github.com","registry.npmjs.org"]
   maxOps: 0,             // 0 = 不限；>0 时同一会话累计超过即拒
   reason: "",            // 拒的时候回给模型的一句话
 }
@@ -191,6 +192,22 @@ export const DEFAULT_CONTRACT = {
 const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/[^\s'"]+/gi
 const LOOPBACK_RE = /^(?:https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])|file:\/\/)/i
 const NET_TOOL_RE = /\b(curl|wget|Invoke-WebRequest|Invoke-RestMethod|iwr|irm|aria2c|ssh|scp|sftp|telnet|ncat)\b/i
+// denyNet 生效时仍可放行的域名：按后缀匹配（github.com 命中 api.github.com，不命中 notgithub.com）。
+// 这条通道是给「发布、拉依赖」这类必须出网的固定动作留的，不是给泛化联网留的。
+const HOST_RE = /^[a-z][a-z0-9+.-]*:\/\/([^/:?#]+)/i
+export function hostOf(u) {
+  const m = String(u).match(HOST_RE)
+  return m ? m[1].toLowerCase() : ""
+}
+export function netAllowed(u, allowNet) {
+  if (!allowNet || !allowNet.length) return false
+  const h = hostOf(u)
+  if (!h) return false
+  return allowNet.some((d) => {
+    const x = String(d).toLowerCase().replace(/^\./, "")
+    return h === x || h.endsWith("." + x)
+  })
+}
 const WRITE_RE = /(?:^|[\s;&|"'(\[=])(?:>|>>|tee|cp|mv|rm|rmdir|mkdir|touch|dd|del|truncate)\b/
 const PATH_RE = /(?:^|[\s='"])((?:[A-Za-z]:[\\/]|\/|\.{1,2}[\\/])[^\s'";|&>]*)/g
 
@@ -232,7 +249,7 @@ export function guard(contract, name, args) {
 
   if (c.denyNet) {
     const urls = text.match(URL_RE) || []
-    const offBox = urls.filter((u) => !LOOPBACK_RE.test(u))
+    const offBox = urls.filter((u) => !LOOPBACK_RE.test(u) && !netAllowed(u, c.allowNet))
     if (offBox.length) {
       return { ok: false, code: "NET_DENIED", reason: (c.reason || "契约禁止公网出口") + "：" + offBox[0] }
     }
@@ -268,7 +285,7 @@ export function renderContract(contract) {
   if (!c || c.enabled === false) return ""
   const bits = []
   if (c.allowPaths && c.allowPaths.length) bits.push("写入只落 " + c.allowPaths.join(" / "))
-  if (c.denyNet) bits.push("不出公网")
+  if (c.denyNet) bits.push(c.allowNet && c.allowNet.length ? "出网只允许 " + c.allowNet.join(" / ") : "不出公网")
   if (c.maxOps > 0) bits.push("最多 " + c.maxOps + " 次操作")
   return bits.length ? "执行边界：" + bits.join("；") + "。越界会被 tools/pre-execute 直接拒。" : ""
 }

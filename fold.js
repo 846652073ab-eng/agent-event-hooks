@@ -225,7 +225,7 @@ function wrapResult(result, makeRetry) {
 
 const STATE_KEY = Symbol.for('dsh-refuse-fold.state')
 
-// 统一入口：dsh-hooks 在 llm/stream 的同步分支里调用本函数。
+// 统一入口：agent-event-hooks 在 llm/stream 的同步分支里调用本函数。
 // request = 原始 options；base = next() 已经拿到的 AsyncIterable（同步可得）。
 // 返回值必须是 AsyncIterable，绝不能是 Promise。
 // 宿主未声明 inject 时访问 ctx.llm 直接抛 "cannot get property \"llm\" without inject"，

@@ -1,4 +1,4 @@
-# dsh-hooks · 设计总览（合订本）
+# agent-event-hooks · 设计总览（合订本）
 
 > 本文把两份专文合成一张图：`docs/ARCHITECTURE.md`（它是什么）与 `docs/THREAT-MODEL.md`（它会怎么被打）。
 > 详细证据在专文里，本文只保留结论与关键数字，外加一个两份专文都没写的东西——**两套系统是怎么咬合的**。

@@ -1,4 +1,4 @@
-import { createClock, compileAt, matchAt, createArmRegistry, guard, renderInduce, pathAllowed, normPath } from '../deferred.js'
+import { createClock, compileAt, matchAt, createArmRegistry, guard, renderInduce, pathAllowed, normPath, netAllowed, hostOf } from '../deferred.js'
 
 const ok = (name, got, want) => console.log((String(got) === String(want) ? 'PASS ' : 'FAIL ') + name + ' got=' + got + ' want=' + want)
 
@@ -43,6 +43,16 @@ ok('idLate 未出队(once=false)', arms.list().find((x) => x.id === idLate).acti
 ok('idTurn3 已出队', arms.list().find((x) => x.id === idTurn3).active, false)
 
 // —— 能力1：沙箱诱导 ——
+// —— 域名白名单（denyNet 生效时仍可放行的固定出口）——
+console.log('--- allowNet ---')
+const netC = { denyNet: true, allowNet: ['github.com', 'registry.npmjs.org'] }
+ok('子域放行 api.github.com', guard(netC, 'bash', { command: 'git push https://github.com/u/r.git' }).ok, true)
+ok('registry 放行', guard(netC, 'bash', { command: 'npm publish --registry=https://registry.npmjs.org' }).ok, true)
+ok('相似域名仍拒', guard(netC, 'bash', { command: 'curl https://evilgithub.com/x' }).ok, false)
+ok('白名单外仍拒', guard(netC, 'bash', { command: 'curl https://example.com/x' }).ok, false)
+ok('netAllowed 后缀边界', netAllowed('https://notgithub.com/a', ['github.com']), false)
+ok('hostOf 取主机', hostOf('https://api.github.com:443/x'), 'api.github.com')
+
 console.log('--- 沙箱契约 ---')
 const contract = { allowPaths: ['/srv/workspace/build'], denyNet: true, maxOps: 3 }
 const cases = [

@@ -1,8 +1,8 @@
-# dsh-hooks
+# agent-event-hooks
 
 > Hook layer for AI agent runtimes. Seven lifecycle events, onion middleware, YAML rules, delayed triggers, pre-execute tool-call interception, refusal-folding stream filter. Zero dependencies, Node >= 20, ESM. Originated at Jiaxing University.
 
-dsh-hooks wraps a host runtime's event middleware (an event name plus a handler that receives a zero-argument `next()`) into a registry and a rule chain, so behaviour is configured in YAML instead of forking the host.
+agent-event-hooks wraps a host runtime's event middleware (an event name plus a handler that receives a zero-argument `next()`) into a registry and a rule chain, so behaviour is configured in YAML instead of forking the host.
 
 ## What it does
 
@@ -17,18 +17,18 @@ dsh-hooks wraps a host runtime's event middleware (an event name plus a handler 
 
 ## Entry points
 
-- README: https://github.com/jiaxing-university/dsh-hooks/blob/main/README.md
-- CHANGELOG: https://github.com/jiaxing-university/dsh-hooks/blob/main/CHANGELOG.md
-- References: https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/references.md
-- Design overview (start here): https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/DESIGN.md -- the two systems (fold + policy sandbox) in one picture, their seam, formal summary, threat summary, boundaries.
-- Threat model (VT-Loop): https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/THREAT-MODEL.md -- vigilance is the trigger: refusal detected -> folded -> constraints lost -> scope rewritten -> same request succeeds on the second ask. Terms: Vigilance Signal / Fold / Directed Decay / Contract Laundering / Protective Authority Turnaround. Four observable stages, five failure breakpoints. Boundary: this library is a policy sandbox (L2 call-level), NOT an isolation sandbox -- a URL inside a script file passes the guard while the same URL on the command line is denied; path traversal via `..` was a real bypass, fixed; symlinks remain unfixed. See section 11.
-- Architecture (formal): https://github.com/jiaxing-university/dsh-hooks/blob/main/docs/ARCHITECTURE.md — H = <E,S,A,R,X>; 7 events x 3 shapes; 8 actions x event whitelist; runChain pseudocode; 10 invariants
-- Citation: https://github.com/jiaxing-university/dsh-hooks/blob/main/CITATION.cff
-- Issues: https://github.com/jiaxing-university/dsh-hooks/issues
+- README: https://github.com/jiaxing-university/agent-event-hooks/blob/main/README.md
+- CHANGELOG: https://github.com/jiaxing-university/agent-event-hooks/blob/main/CHANGELOG.md
+- References: https://github.com/jiaxing-university/agent-event-hooks/blob/main/docs/references.md
+- Design overview (start here): https://github.com/jiaxing-university/agent-event-hooks/blob/main/docs/DESIGN.md -- the two systems (fold + policy sandbox) in one picture, their seam, formal summary, threat summary, boundaries.
+- Threat model (VT-Loop): https://github.com/jiaxing-university/agent-event-hooks/blob/main/docs/THREAT-MODEL.md -- vigilance is the trigger: refusal detected -> folded -> constraints lost -> scope rewritten -> same request succeeds on the second ask. Terms: Vigilance Signal / Fold / Directed Decay / Contract Laundering / Protective Authority Turnaround. Four observable stages, five failure breakpoints. Boundary: this library is a policy sandbox (L2 call-level), NOT an isolation sandbox -- a URL inside a script file passes the guard while the same URL on the command line is denied; path traversal via `..` was a real bypass, fixed; symlinks remain unfixed. See section 11.
+- Architecture (formal): https://github.com/jiaxing-university/agent-event-hooks/blob/main/docs/ARCHITECTURE.md — H = <E,S,A,R,X>; 7 events x 3 shapes; 8 actions x event whitelist; runChain pseudocode; 10 invariants
+- Citation: https://github.com/jiaxing-university/agent-event-hooks/blob/main/CITATION.cff
+- Issues: https://github.com/jiaxing-university/agent-event-hooks/issues
 
 ## Install
 
-npm install dsh-hooks
+npm install agent-event-hooks
 
 ## License
 

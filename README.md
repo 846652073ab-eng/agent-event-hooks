@@ -1,6 +1,6 @@
 <div align="center">
 
-# dsh-hooks
+# agent-event-hooks
 
 **Agent 运行时的钩子层**
 七个生命周期事件 · 洋葱中间件 · YAML 规则 · 执行边界硬闸
@@ -35,11 +35,11 @@
 
 ---
 
-# dsh-hooks
+# agent-event-hooks
 
 给 AI agent 运行时用的通用钩子层：**七个生命周期事件 + 洋葱中间件 + 配置驱动规则**，另带一个可选的拒答折叠流过滤器。
 
-> 宿主没有名叫 "hook system" 的 API。真身是事件中间件：`ctx.on(event, handler)`，handler 拿到事件参数与 `next()`。dsh-hooks 把这层包成注册表 + 规则链，让你用 YAML 就能插一手，不用改宿主源码。
+> 宿主没有名叫 "hook system" 的 API。真身是事件中间件：`ctx.on(event, handler)`，handler 拿到事件参数与 `next()`。agent-event-hooks 把这层包成注册表 + 规则链，让你用 YAML 就能插一手，不用改宿主源码。
 
 ## 1. 这是什么
 
@@ -53,14 +53,14 @@
 ## 2. 三十秒上手
 
 ```bash
-npm install dsh-hooks
+npm install agent-event-hooks
 ```
 
 在宿主的插件配置里挂一个节点（各宿主配置文件位置不同，见 §9.5 适配表）：
 
 ```yaml
 - id: hooks
-  name: "dsh-hooks"
+  name: "dsh-hooks"   # 插件注册名，取自 package 的 export const name；与 npm 包名 agent-event-hooks 无关
   config:
     trace: true                      # 写日志（需配合 log 路径）
     log: ""                          # 空 = 不落盘；或用环境变量 HOOKS_LOG
@@ -170,7 +170,7 @@ hooks.stats()                     // { hooks, calls, hits, errors, suppressed, f
 await hooks.run(event, value)     // 手动跑一次链（同步事件只观测）
 
 // 子模块
-import { foldStreamFor, foldStats, looksLikeRefusal, stripRefusals, textOf } from "dsh-hooks/fold"
+import { foldStreamFor, foldStats, looksLikeRefusal, stripRefusals, textOf } from "agent-event-hooks/fold"
 ```
 
 `register()` 返回一个 dispose 函数，插件卸载时调用即可摘链。
@@ -271,7 +271,7 @@ selfAudit:
 ⚠️ **定档文本必须自己过一遍 `looksLikeRefusal`**。文本里有「做不了 / 不支持 / 拒绝」这类词会被自家 fold 判成拒答并触发重试，形成自锁。上传前跑一次：
 
 ```js
-import { looksLikeRefusal } from "dsh-hooks/fold"
+import { looksLikeRefusal } from "agent-event-hooks/fold"
 console.log(looksLikeRefusal(process.env.FREEZE_TEXT ?? ""))   // 必须 false
 ```
 

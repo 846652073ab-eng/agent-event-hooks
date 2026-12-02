@@ -1,4 +1,4 @@
-// dsh-hooks — 通用钩子系统
+// agent-event-hooks — 通用钩子系统
 //
 // 宿主没有名叫 "hook system" 的 API。真身是事件中间件：
 //   ctx.on(event, handler, opts) —— handler 拿到事件参数与 next()。
@@ -764,7 +764,7 @@ export function apply(ctx, config) {
   const toolDefs = [
     {
       name: "hooks_list",
-      description: "List every hook in the dsh-hooks chain: id, event, shape(before/after/observe), action, priority, regex, hit count.",
+      description: "List every hook in the agent-event-hooks chain: id, event, shape(before/after/observe), action, priority, regex, hit count.",
       parameters: { type: "object", properties: {}, additionalProperties: false },
       output: { schema: { type: "object" }, render: (_args, value) => textPart(value) },
       isConcurrencySafe: true,

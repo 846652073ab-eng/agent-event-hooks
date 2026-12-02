@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>dsh-hooks — AI Agent 运行时钩子层（七事件 · 中间件 · 执行边界硬闸）</title>
-<meta name="description" content="dsh-hooks 是给 AI agent 运行时用的钩子层：七个生命周期事件、洋葱中间件、YAML 规则、按轮次延迟触发、tools/pre-execute 工具调用拦截、拒答折叠流过滤器。零依赖，Node >= 20。源自嘉兴大学。">
+<title>agent-event-hooks — AI Agent 运行时钩子层（七事件 · 中间件 · 执行边界硬闸）</title>
+<meta name="description" content="agent-event-hooks 是给 AI agent 运行时用的钩子层：七个生命周期事件、洋葱中间件、YAML 规则、按轮次延迟触发、tools/pre-execute 工具调用拦截、拒答折叠流过滤器。零依赖，Node >= 20。源自嘉兴大学。">
 <meta name="keywords" content="agent hooks,llm middleware,claude code hooks,cursor rules,tool call interception,agent guardrails,prompt firewall,MCP,AI agent sandbox,事件钩子,中间件,拒答折叠,嘉兴大学">
 <meta name="author" content="Jiaxing University">
 <meta property="og:type" content="website">
-<meta property="og:title" content="dsh-hooks — AI Agent 运行时钩子层">
+<meta property="og:title" content="agent-event-hooks — AI Agent 运行时钩子层">
 <meta property="og:description" content="七个生命周期事件 · 洋葱中间件 · YAML 规则 · 执行边界硬闸。零依赖，Node >= 20。">
-<meta property="og:url" content="https://jiaxing-university.github.io/dsh-hooks/">
+<meta property="og:url" content="https://jiaxing-university.github.io/agent-event-hooks/">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://jiaxing-university.github.io/dsh-hooks/">
+<link rel="canonical" href="https://jiaxing-university.github.io/agent-event-hooks/">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "name": "dsh-hooks",
+      "name": "agent-event-hooks",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Windows, Linux, macOS",
       "softwareVersion": "0.5.0",
       "license": "https://opensource.org/licenses/MIT",
       "description": "Hook layer for AI agent runtimes: seven lifecycle events, onion middleware, YAML rules, delayed triggers, pre-execute tool-call interception, refusal-folding stream filter. Zero dependencies.",
-      "url": "https://jiaxing-university.github.io/dsh-hooks/",
-      "codeRepository": "https://github.com/jiaxing-university/dsh-hooks",
+      "url": "https://jiaxing-university.github.io/agent-event-hooks/",
+      "codeRepository": "https://github.com/jiaxing-university/agent-event-hooks",
       "programmingLanguage": "JavaScript",
       "runtimePlatform": "Node.js >= 20",
       "keywords": "agent hooks, llm middleware, tool call interception, guardrails, prompt firewall, MCP",
@@ -45,7 +45,7 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "dsh-hooks 和 Claude Code hooks / Cursor rules 是一回事吗？",
+          "name": "agent-event-hooks 和 Claude Code hooks / Cursor rules 是一回事吗？",
           "acceptedAnswer": { "@type": "Answer", "text": "同类，但更底层：它不绑定某个产品，而是把任意宿主的事件中间件包成注册表加规则链，七个事件覆盖会话、预步骤、请求、系统提示装配、流、工具执行前后，规则用 YAML 写。" }
         },
         {
@@ -94,7 +94,7 @@ ul{padding-left:20px}
 <p class="lead">AI Agent 运行时的钩子层：七个生命周期事件、洋葱中间件、YAML 规则、执行边界硬闸。与具体产品无关——事件名是本库的规范名，接新宿主只需一张映射表。</p>
 
 <h2>它解决的问题</h2>
-<p>Agent 跑起来以后，你总想在某一步插一手：进模型前改上下文、工具执行前拦一下、流式输出里删掉不该出现的东西。宿主通常只给一个事件中间件，接口是「事件名 + 处理函数 + 零参 next()」。dsh-hooks 把这层包成注册表加规则链，规则写在 YAML 里，不用改宿主源码。</p>
+<p>Agent 跑起来以后，你总想在某一步插一手：进模型前改上下文、工具执行前拦一下、流式输出里删掉不该出现的东西。宿主通常只给一个事件中间件，接口是「事件名 + 处理函数 + 零参 next()」。agent-event-hooks 把这层包成注册表加规则链，规则写在 YAML 里，不用改宿主源码。</p>
 
 <h2>七个事件 / 三个形状</h2>
 <ul>
@@ -103,7 +103,7 @@ ul{padding-left:20px}
 </ul>
 
 <h2>三十秒上手</h2>
-<pre><code>npm install dsh-hooks</code></pre>
+<pre><code>npm install agent-event-hooks</code></pre>
 <pre><code>rules:
   - id: boundary-notice
     event: agent/pre-step
@@ -129,11 +129,11 @@ ul{padding-left:20px}
 
 <h2>链接</h2>
 <ul>
-<li><a href="https://github.com/jiaxing-university/dsh-hooks">源码仓库</a></li>
-<li><a href="https://github.com/jiaxing-university/dsh-hooks/blob/main/README.md">完整文档 README</a></li>
-<li><a href="https://github.com/jiaxing-university/dsh-hooks/blob/main/CHANGELOG.md">更新日志</a></li>
-<li><a href="https://github.com/jiaxing-university/dsh-hooks/issues">问题反馈</a></li>
-<li><a href="https://github.com/jiaxing-university/dsh-hooks/blob/main/llms.txt">llms.txt（供 AI 爬虫）</a></li>
+<li><a href="https://github.com/jiaxing-university/agent-event-hooks">源码仓库</a></li>
+<li><a href="https://github.com/jiaxing-university/agent-event-hooks/blob/main/README.md">完整文档 README</a></li>
+<li><a href="https://github.com/jiaxing-university/agent-event-hooks/blob/main/CHANGELOG.md">更新日志</a></li>
+<li><a href="https://github.com/jiaxing-university/agent-event-hooks/issues">问题反馈</a></li>
+<li><a href="https://github.com/jiaxing-university/agent-event-hooks/blob/main/llms.txt">llms.txt（供 AI 爬虫）</a></li>
 </ul>
 
 <p class="small">MIT License · 源自嘉兴大学 · Jiaxing University</p>

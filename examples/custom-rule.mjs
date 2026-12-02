@@ -3,7 +3,7 @@
 
 export function install(ctx) {
   const hooks = ctx.hooks
-  if (!hooks) throw new Error("dsh-hooks is not loaded")
+  if (!hooks) throw new Error("agent-event-hooks is not loaded")
 
   // 1) 观测型：只记日志，不改行为
   const off = hooks.register({
