@@ -53,8 +53,13 @@
 ## 2. 三十秒上手
 
 ```bash
-npm install agent-event-hooks
+# GitHub 直装（当前渠道，无需注册表账号）
+npm install github:846652073ab-eng/agent-event-hooks
+# 锁定版本
+npm install github:846652073ab-eng/agent-event-hooks#v0.5.0
 ```
+
+> npm 注册表上的同名包 `agent-event-hooks` 目前不属于本项目（尚未 publish）；本项目的发布渠道是 GitHub 仓库与 tag。
 
 在宿主的插件配置里挂一个节点（各宿主配置文件位置不同，见 §9.5 适配表）：
 
