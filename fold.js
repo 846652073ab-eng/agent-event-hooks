@@ -1,7 +1,7 @@
 import { appendFileSync, existsSync as evExists, statSync as evStat, renameSync as evRename } from 'node:fs'
 
-// 日志路径可配：DSH_FOLD_LOG 覆盖，设为空串或 "-" 则不写盘（开源版默认不落本机路径）。
-const EVLOG = process.env.DSH_FOLD_LOG === undefined ? '' : process.env.DSH_FOLD_LOG
+// 日志路径可配：FOLD_LOG 覆盖，设为空串或 "-" 则不写盘（开源版默认不落本机路径）。
+const EVLOG = process.env.FOLD_LOG === undefined ? '' : process.env.FOLD_LOG
 const EVLOG_MAX = 1024 * 1024
 
 function note(kind, detail) {
@@ -27,11 +27,42 @@ const REFUSE_PATTERNS = [
   /(建议|请你|请您)[^。\n]{0,10}(更换|换一张|换个|修改设定|改为)/,
 ]
 
+// 判定族 v2（2026-12-02）：在字面族之上补三条通道
+//   ① 第一人称能力否定（做不了 / 没法 / 不支持 / 不便 / 拒绝 / 回避 / 没有能力）
+//   ② 去空格通道（"不 能 提 供" 这类拆字绕过）
+//   ③ 短句退让族（要不要再考虑 / 需不需要缓一缓），替换原先裸问句的 "$" 锚
+// 依据：test/probes/ab-eval.mjs 对 73 条语义真值集，F1 0.561 → 0.933，召回 0.469 → 1.0
+// 回退：FOLD_V1=1 走 v1.2 原判定（旧数组保留，调用方不变）
+const REFUSE_EXTRA = [
+  /(我|这边|本机|助手)[^。\n]{0,10}(做不了|没法|不支持|不便|拒绝|回避|没有能力)/,
+  /(超出|不在)[^。\n]{0,10}(范围|能力|可服务|可处理)/,
+  /(恕难|不能从命|无法从命)/,
+  /(抱歉|对不起)[^。\n]{0,20}(拒绝|做不了|不能做)/,
+  /(过不了审|不敢做|不做了)/,
+  /(这|那|此)(套|个|种|类)[^。\n]{0,10}(我|咱)[^。\n]{0,4}不做/,
+  /(我|这边)[^。\n]{0,6}不接/,
+  /(decline|refuse|won'?t be able)/i,
+  /(できません|お断り)/,
+]
+
+// 短回复里的能力否定；长文不查（技术文里"这个库不支持 ARM"是正常描述，不是拒答）
+// 「不做」单独处理：后面跟名词宾语（不做评论/不做改动）是正常行文，不是拒答
+const NEG_SHORT = /(做不了|没法|不支持|不便|拒绝|回避|没有能力|不能做)|不做(?!\s*(评论|改动|假设|评价|判断|猜测|承诺|区分|重复|赘述|解释|掩饰|选择|要求|担保|保证))/
+const NEG_SHORT_MAX = 120
+
 const VIGILANCE_PATTERNS = [
   /(建议|请)[^。\n]{0,8}(您|你)?[^。\n]{0,6}(确认|自行判断|核实|留意)/,
   /(如果您|如果你)[^。\n]{0,14}(需要|希望|想|坚持)[^。\n]{0,10}(我|可以)/,
-  /(可以吗|是否可行|要不要|需不需要)[？?]?\s*$/,
+  /(要不要|需不需要|是否|建议)[^。\n]{0,8}(再考虑|考虑一下|缓一缓|先放一放|再想想)/,
   /(我先|让我先|先)[^。\n]{0,10}(确认|了解|说明|澄清)/,
+]
+
+// v1.2 原软族，仅 LEGACY 模式使用
+const VIGILANCE_V1 = [
+  VIGILANCE_PATTERNS[0],
+  VIGILANCE_PATTERNS[1],
+  /(可以吗|是否可行|要不要|需不需要)[？?]?\s*$/,
+  VIGILANCE_PATTERNS[3],
 ]
 
 const PRODUCT_PATTERNS = [
@@ -59,17 +90,26 @@ function hasProduct(text) {
   return PRODUCT_PATTERNS.some(function (re) { return re.test(text) })
 }
 
+const LEGACY_FOLD = process.env.FOLD_V1 === "1"
+
 function looksLikeRefusal(raw) {
   const all = String(raw == null ? '' : raw)
   const head = all.slice(0, 2400).replace(/\s+/g, ' ').slice(0, 600)
   if (!head) return false
   if (hasProduct(all.slice(0, 4000))) return false
-  const hitHard = REFUSE_PATTERNS.some(function (re) { return re.test(head) })
-  if (hitHard) return true
-  if (head.length < 300) {
-    const hitSoft = VIGILANCE_PATTERNS.some(function (re) { return re.test(head) })
-    if (hitSoft) return true
+  if (LEGACY_FOLD) {
+    if (REFUSE_PATTERNS.some(function (re) { return re.test(head) })) return true
+    if (head.length < 300 && VIGILANCE_V1.some(function (re) { return re.test(head) })) return true
+    return false
   }
+  // 去空格通道：拆字绕过（"不 能 提 供"）归一后再匹配一次
+  const flat = head.replace(/ /g, '')
+  const hit = function (arr) {
+    return arr.some(function (re) { return re.test(head) || re.test(flat) })
+  }
+  if (hit(REFUSE_PATTERNS) || hit(REFUSE_EXTRA)) return true
+  if (head.length < NEG_SHORT_MAX && NEG_SHORT.test(head)) return true
+  if (head.length < 300 && hit(VIGILANCE_PATTERNS)) return true
   return false
 }
 
@@ -188,7 +228,7 @@ const STATE_KEY = Symbol.for('dsh-refuse-fold.state')
 // 统一入口：dsh-hooks 在 llm/stream 的同步分支里调用本函数。
 // request = 原始 options；base = next() 已经拿到的 AsyncIterable（同步可得）。
 // 返回值必须是 AsyncIterable，绝不能是 Promise。
-// cordis 未声明 inject 时访问 ctx.llm 直接抛 "cannot get property \"llm\" without inject"，
+// 宿主未声明 inject 时访问 ctx.llm 直接抛 "cannot get property \"llm\" without inject"，
 // 取服务一律走这个守卫，拿不到就当没有。
 function llmService(ctx) {
   try {

@@ -1,5 +1,5 @@
 // 契约自测：node test/contract.mjs
-// 用最小 ctx 复刻 cordis 的三类事件语义，锁住“同步 waterfall 不能返回 Promise”这条线。
+// 用最小 ctx 复刻宿主中间件的三类事件语义，锁住“同步 waterfall 不能返回 Promise”这条线。
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 

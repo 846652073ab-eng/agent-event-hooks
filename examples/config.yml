@@ -1,9 +1,9 @@
-# 把这段并进宿主的 cordis.patch.yml（节点 id 自定，避免与已有插件重名）
+# 把这段并进宿主的插件配置（节点 id 自定，避免与已有插件重名；各宿主配置文件位置不同）
 - id: hooks
   name: "dsh-hooks"
   config:
     trace: true
-    log: ""                    # 空 = 不落盘；或设 DSH_HOOKS_LOG=/var/log/hooks.log
+    log: ""                    # 空 = 不落盘；或设 HOOKS_LOG=/var/log/hooks.log
     maxInjectChars: 1200
     streamFold: true
     rules:

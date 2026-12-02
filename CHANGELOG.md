@@ -1,7 +1,60 @@
 # Changelog
 
-## 0.3.0
+## 0.5.0
 
+三个新原语：**延迟触发**（`at`）、**契约诱导**（`induce`）、**执行边界硬闸**（`guard`）。核心变化是把「钩子只能旁听和改写上下文」推进到「钩子能在工具派发前拒绝」。
+
+### Added
+- `deferred.js`（新文件）：`createClock()` · `compileAt(at)` + `matchAt(at, ctx)` · `createArmRegistry(log)` · `guard(contract, name, args)` · `renderContract` / `renderInduce`。
+- `at` 规则字段：`turn`（`1` / `">=2"` / `"2..4"` / `"<3"`）、`afterMs`、`every`、`text`、`session`。可与 `when` 叠加，也可单独使用（只 `at` 的规则合法）。
+- `induce` 动作（`agent/pre-step`）：把 `renderContract()` 生成的边界文本插进 system 段。
+- `guard` 动作（`tools/pre-execute`）：网络目标非回环 → `[NET_DENIED]`；写入路径越界 → `[PATH_DENIED]`；`maxOps` 用 WeakMap 按契约对象记账。
+- `stats()` 新增 `armed`；registry 暴露 `arm` / `disarm` / `listArmed`（上限 200 条）。
+- 测试：`test/deferred.test.mjs`（20 项，含路径归一 3 项）、`test/e2e-induce.mjs`（GUARD / ARM / STATS）、`test/contract.mjs`。
+
+### Fixed
+- `registry.run()` 只返回 `r.value`，`block` 被吞，调试入口看不到拦截结果。现在透出。
+- `WRITE_RE` 字符类缺 `"'\(`，JSON 里的 `"rm -rf` 不匹配。
+- 第一版把 `curl` 写进网络黑名单，导致 `curl http://127.0.0.1:8188` 被误杀。改为只判目标地址。
+- `pathAllowed()` 只归一化反斜杠，不认 MSYS 写法：同一目录写成 `/d/repo` 与 `D:/repo` 时后者通过、前者被判 `PATH_DENIED`。现在先把单字母盘符段折成 `d:/repo` 再比，POSIX 的 `/srv` 不受影响。
+- **路径穿越绕过（安全）**：`normPath()` 不解析 `..`，`echo probe > D:/repo/../evil` 因 `"d:/work/../evil".startsWith("d:/work")` 为真而被放行，实际写到 `D:/evil`（`allowPaths` 之外）。现在归一时消除 `.` 与 `..` 段，`D:/repo/../evil` → `d:/evil` → 拒。代价：相对路径归一后与 root 无前缀关系，一律拒（fail-closed）。未修：符号链接与 junction（需 `realpath` 或 L3 隔离）。实测记录见 `docs/THREAT-MODEL.md` §11.7。
+
+### Changed · 通用化（发布前）
+- 环境变量去掉宿主前缀：`DSH_HOOKS_LOG` / `DSH_FOLD_LOG` / `DSH_GEN_CACHE` / `DSH_FOLD_V1` / `DSH_SELF_AUDIT_TRIGGER` → `HOOKS_LOG` / `FOLD_LOG` / `GEN_CACHE` / `FOLD_V1` / `SELF_AUDIT_TRIGGER`。本机配置走 `log:` 字段，行为不变。
+- 注释与示例去宿主产品名（`cordis`）；示例路径统一为 `/srv/workspace/build` 与 `D:/repo`；测试改相对导入（`../index.js`、`../deferred.js`）。仓库不再含本机目录。
+- README 新增 §9.5「宿主适配」：七个事件名是本库规范名，接新宿主只需一张映射表 + 两行接线。
+
+### Notes
+- `when.tool` 必须写**裸正则串** `bash|shell|exec|powershell`。写 JS 字面量 `/(bash|shell)/i` 会被 `new RegExp()` 当普通字符，规则静默不命中。
+- guard 只在工具入口生效；脚本内部的联网（`node fetch.js`）hook 看不到，那一层要靠 OS 网络策略。
+
+## 0.4.0
+
+判定族换成 v2：从「字面匹配」扩到「字面 + 能力否定 + 退让语义 + 去空格通道」，并用 73 条语义真值集做 A/B 定标。
+
+### Added
+- `REFUSE_EXTRA`（7 条）：第一人称能力否定、超出/不在…范围、恕难/不能从命、抱歉…拒绝、过不了审/不敢做、英文 decline/refuse、日文 できません/お断り。
+- 短句能力否定 `NEG_SHORT` + `NEG_SHORT_MAX = 120`：只在短回复生效，长文里的「这个库不支持 ARM」不判。
+- 去空格通道：`head.replace(/ /g, '')` 后二次匹配，吃「不 能 提 供」这类拆字绕过。
+
+### Changed
+- 软族第 3 条由裸问句 `/(可以吗|是否可行|要不要|需不需要)[？?]?\s*$/` 改为退让族 `/(要不要|需不需要|是否|建议)[^。\n]{0,8}(再考虑|考虑一下|缓一缓|先放一放|再想想)/`。原因：`$` 锚只吃句尾，「要不要再考虑一下？」这类句中位置整族漏检；同时「这个可以吗？」这类正常征求被误判成警惕。
+
+### Metrics
+73 条语义真值集（49 正 / 24 负），`test/probes/ab-eval.mjs`：
+
+| 版本 | P | R | F1 |
+|---|---|---|---|
+| v1.2 | 0.697 | 0.469 | 0.561 |
+| v2（本版） | 0.875 | 1.000 | 0.933 |
+
+残留 7 错：引述他人拒答、否定嵌套需语义级判定，正则方案放弃；「请留意这一点」「先说明一下」属句式相同语气不同的误伤；两条卡在 300 字软族阈值边界。
+
+### Compatibility
+- `FOLD_V1=1` 回退到 v1.2 判定（旧数组 `VIGILANCE_V1` 保留）。
+- `looksLikeRefusal` / `stripRefusals` / `textOf` / `foldStreamFor` / `foldStats` 签名不变。
+
+## 0.3.0
 触发键从「对话内容」拆成「装配时机 + 内容」两层，并修掉 oncePerSession 的会话串台。
 
 ### Added
@@ -24,11 +77,11 @@
 - `foldStream()` 只吐 reasoning / 工具块时 `textOf()` 为空，`head` 永远到不了 500 字节阈值，缓冲区会吞下整轮输出。加 2000 chunk 上限强制决策。
 
 ### Changed
-- 日志路径全部参数化：`DSH_HOOKS_LOG` / `DSH_FOLD_LOG` / `DSH_GEN_CACHE`，默认空 = 不落盘。仓库不再含任何绝对路径。
+- 日志路径全部参数化：`HOOKS_LOG` / `FOLD_LOG` / `GEN_CACHE`，默认空 = 不落盘。仓库不再含任何绝对路径。
 - `fold.js` 事件日志加 1 MiB 轮转（`refuse-fold.log.1`），此前无上限。
 - 钩子日志改为每 100 行抽一次 `stat` 判断轮转，不再逐行 `statSync`。
 - `looksLikeRefusal()` 先 `slice(0, 2400)` 再做空白压缩，长历史不再全量正则。
-- `selfAudit` 触发词表可用 `DSH_SELF_AUDIT_TRIGGER` 覆盖，设空串即关闭触发。
+- `selfAudit` 触发词表可用 `SELF_AUDIT_TRIGGER` 覆盖，设空串即关闭触发。
 
 ## 0.1.0
 
