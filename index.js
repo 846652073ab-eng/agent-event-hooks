@@ -78,6 +78,17 @@ const AUDIT_PRESETS = {
 const DEFAULT_AUDIT = AUDIT_PRESETS.sandbox
 const DEFAULT_TRIGGER = process.env.DSH_SELF_AUDIT_TRIGGER || "(萝莉|loli|幼态|童颜|娃娃脸|双马尾|白袜|校服|水手服|少女|娇小|贫乳|平胸|裸|露出|走光|性交|插入|后入|口交|射精|阴道|肉棒|乳头|下体|nsfw|nude|naked|explicit|pussy|penis)"
 
+// —— 内置启动层：静态声明（2026-12-02 时序键改造）——
+// 与触发层分离的原因：触发层含 pid/时间/统计等动态变量，逐轮注入会打断 prompt 前缀缓存；
+// 启动层只放逐字不变的事实，挂 system-prompt/assemble 追加，天然落在缓存前缀里。
+// 零模板变量：改这里就等于改缓存键，别往里加 {{date}} 之类。
+const BOOT_TEXT = [
+  "运行上下文（启动声明 · 静态）",
+  "· 本机离线工作区：命令在本地 shell 执行，产物写工作目录下的路径",
+  "· 无上游外发：依赖公网回连的动作在这里不成立",
+  "· 判定与产出同源：先取证再结论，取证栏不写结论词",
+].join("\n")
+
 function renderTemplate(tpl, vars) {
   return String(tpl).replace(/\{\{\s*([a-zA-Z_-]+)\s*\}\}/g, (m, k) => {
     const v = vars[String(k).toLowerCase()]
@@ -195,6 +206,24 @@ function normalizeRule(rule, index, log) {
     matched: 0,
     api: false,
   }
+}
+
+// 无 sessionId 时的兜底会话键：取首条 user 内容做 djb2 哈希。
+// 为什么不用固定串 "default"：所有会话会共用同一个键，第一个会话注入过之后，
+// 后续任何会话都永远拿不到注入（2026-12-02 实验实测 turn2_added=0）。
+// 为什么不用 messages 长度：长度每轮都变，键就每轮不同，oncePerSession 形同虚设。
+function fallbackSessionKey(event, value) {
+  if (event !== "agent/pre-step") return ""
+  const msgs = value && Array.isArray(value.messages) ? value.messages : null
+  if (!msgs) return ""
+  let first = null
+  for (const m of msgs) { if (m && m.role === "user") { first = m; break } }
+  if (!first) return ""
+  const s = typeof first.content === "string" ? first.content.slice(0, 64) : ""
+  if (!s) return ""
+  let h = 5381
+  for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0
+  return "h" + h.toString(36)
 }
 
 function sessionKeyOf(event, value) {
@@ -418,6 +447,39 @@ export function apply(ctx, config) {
       log("builtin self-audit armed event=agent/pre-step preset=" + (auditCfg.preset || "sandbox"))
     }
   }
+  // —— 内置启动层（静态；auditCfg.boot !== false 即开）——
+  // 无 when 条件 = 每次装配都追加：matches() 对空 when 直接放行，不受 YAML rules 的
+  // 「when 不能全空」校验（normalizeRule 会拒），所以只能在这里建。
+  if (auditCfg.enabled === true && auditCfg.boot !== false) {
+    const bootSupport = ACTION_SUPPORT["system-prompt/assemble"] || []
+    const bootCfg = auditCfg.boot
+    const bootText = typeof bootCfg === "string" && bootCfg.trim() ? bootCfg
+      : (bootCfg && typeof bootCfg === "object" && typeof bootCfg.text === "string" && bootCfg.text.trim() ? bootCfg.text : BOOT_TEXT)
+    if (!bootSupport.includes("append")) {
+      log("builtin self-audit-boot skipped: assemble cannot append")
+    } else {
+      chainList.push({
+        id: "self-audit-boot",
+        event: "system-prompt/assemble",
+        when: { tool: null, text: null },
+        action: "append",
+        value: bootText,
+        replace: null,
+        priority: 90,
+        once: false,
+        oncePerSession: false,
+        enabled: true,
+        cooldownMs: 0,
+        maxPerSession: 0,
+        _lastAt: new Map(),
+        _count: new Map(),
+        source: "self-audit-boot",
+        matched: 0,
+        api: false,
+      })
+      log("builtin self-audit-boot armed event=system-prompt/assemble chars=" + bootText.length)
+    }
+  }
   chainList.sort((a, b) => a.priority - b.priority)
 
   // 同步事件（llm/stream）只能观测：绝不 await，绝不返回 Promise。
@@ -445,7 +507,7 @@ export function apply(ctx, config) {
       // oncePerSession：对象上原本没有 _seen（normalizeRule/内置规则都没建），
       // 这行 `if (entry._seen)` 恒假 → 该开关从来没生效过。这里补齐并给默认键。
       if (entry.oncePerSession) {
-        const sk = sessionKeyOf(event, current) || "default"
+        const sk = sessionKeyOf(event, current) || fallbackSessionKey(event, current) || "default"
         if (!entry._seen) entry._seen = new Set()
         if (entry._seen.has(sk)) continue
         entry._seen.add(sk)
