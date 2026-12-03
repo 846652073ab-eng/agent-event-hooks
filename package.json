@@ -17,6 +17,7 @@
     "LICENSE",
     "CHANGELOG.md",
     "llms.txt",
+    "llms-full.txt",
     "CITATION.cff",
     "docs",
     "examples",
