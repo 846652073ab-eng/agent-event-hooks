@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.2
+
+### Changed
+
+- 安装命令版本尾巴统一到 `#v0.5.2`：`llms.txt`、`llms-full.txt`、`README.md` 共 10 处由 `#v0.5.0` 更新（0.5.1 只改了包名与仓库地址，尾巴漏改，照着文档装会拿到 0.5.0）。
+- `package.json` version 0.5.1 → 0.5.2。
+
+### Notes
+
+- 无 API 与行为变更；`at` / `induce` / `guard` 三原语不动。
+- npm 同名包仍不属于本项目，安装只用 `github:` 形式。
+
 ## 0.5.1
 
 发布后的收口版本：把仓库名 / 包名 / 入口统一到 `agent-event-hooks`，补上「让 AI 自己装」的机器入口，修掉两处对外可见的元数据错误。无 API 变更，无行为变更。
