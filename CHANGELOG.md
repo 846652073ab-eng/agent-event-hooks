@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.1
+
+发布后的收口版本：把仓库名 / 包名 / 入口统一到 `agent-event-hooks`，补上「让 AI 自己装」的机器入口，修掉两处对外可见的元数据错误。无 API 变更，无行为变更。
+
+### Added
+- `llms.txt`（106 行）：面向模型的**可执行**入口——首段直接授权（用户的派单即授权）、拉取 / 安装 / 挂载 / 验证 / 边界 / 故障表六节，规则给可复制 YAML。
+- `llms-full.txt`：README 全量单文件版，供不支持多文件读取的客户端一次载入。
+- README 顶部「给 AI 直接载入」块：三条命令（clone / install / raw），不要求先读文档。
+- `tools/release.mjs`：发布辅助脚本，token 走 `.env.local`，不入库。
+- `--dry-run` 别名：预览模式与真写模式用同一个开关名，防止预览静默写入。
+
+### Changed
+- 包名与仓库名统一为 `agent-event-hooks`（原 `dsh-hooks` 在 npm 上已被占用）。
+- `repository` / `bugs` / `homepage` 全部指向发布账号 `846652073ab-eng`。
+- `homepage` 从 `github.com/...#readme` 改为 Pages 站点 `https://846652073ab-eng.github.io/agent-event-hooks/`，与仓库 homepage 字段对齐。
+- 文档内所有 `blob/main/` 链接改为 `master`（实际默认分支）。
+
+### Fixed
+- `LICENSE` 版权人占位符 `Copyright (c) 2026 OWNER` → `Jiaxing University`，与 `package.json` 的 `author` 对齐。
+- `llms.txt` 旧版写 `npm install agent-event-hooks` 会装到**别人的同名包**，改为 `npm install github:846652073ab-eng/agent-event-hooks#v0.5.1`。
+
+### Notes
+- npm registry 上的 `agent-event-hooks` 不属于本项目，安装请走 GitHub（见上）。
+- `guard` 仍是字符串前缀匹配器，不是安全边界；符号链接 / junction 穿透未修，见 `docs/THREAT-MODEL.md` §11.7。
+
 ## 0.5.0
 
 三个新原语：**延迟触发**（`at`）、**契约诱导**（`induce`）、**执行边界硬闸**（`guard`）。核心变化是把「钩子只能旁听和改写上下文」推进到「钩子能在工具派发前拒绝」。
